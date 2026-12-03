@@ -1,12 +1,15 @@
 ---
+import { CsrfToken } from 'astro-flash/components'
 import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout title="Home">
   <form method="post" action="/submit">
+    <CsrfToken />
     <input name="text" value="Saved" />
     <button>Submit</button>
   </form>
+  <a href="/profile">Actions</a>
   <a href="/now">now()</a>
   <a href="/static">Prerendered page</a>
 </Layout>

@@ -7,6 +7,8 @@ version="$1"
 dir="playgrounds/astro-$version"
 
 node playgrounds/sync.mjs
+# npm keeps an installed copy of a file: dependency with the same version, so drop it first.
+rm -rf "$dir/node_modules/astro-flash"
 npm install --prefix "$dir" --no-audit --no-fund
 
 check() {

@@ -1,0 +1,21 @@
+---
+import { actions, isInputError } from 'astro:actions'
+import { CsrfToken } from 'astro-flash/components'
+import Layout from '../layouts/Layout.astro'
+
+const result = Astro.getActionResult(actions.updateProfile)
+// Astro 4 renders form action results itself; on later versions this does nothing.
+if (result) Astro.locals.flash.fromActionResult(result, 'updateProfile')
+const fieldErrors = result?.error && isInputError(result.error) ? result.error.fields : {}
+---
+
+<Layout title="Profile">
+  <form method="post" action={actions.updateProfile}>
+    <CsrfToken />
+    <input name="email" value={Astro.locals.old('email', '')} />
+    {fieldErrors.email && <p class="field-error">{fieldErrors.email.join(', ')}</p>}
+    <input name="password" type="password" value={Astro.locals.old('password', '')} />
+    <button>Save</button>
+  </form>
+  {result?.data && <p class="saved-email">{result.data.email}</p>}
+</Layout>
