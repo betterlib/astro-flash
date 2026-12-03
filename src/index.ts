@@ -1,17 +1,19 @@
 import type { AstroIntegration } from 'astro'
 import { type DefaultFlashType, type FlashOptions, resolveOptions } from './options'
-import { type RuntimeConfig, runtimeConfigModuleId } from './runtime-config'
+import { actionsModuleId, type RuntimeConfig, runtimeConfigModuleId } from './runtime-config'
 import { isSessionConfigured } from './session-config'
 
 export type { Flash } from './flash'
 export type { FlashMessage } from './message'
-export type { DefaultFlashType, FlashOptions } from './options'
+export type { OldInput } from './old-input'
+export type { DefaultFlashType, FlashActionsOptions, FlashOptions } from './options'
 
-const resolvedRuntimeConfigModuleId = `\0${runtimeConfigModuleId}`
+const resolvedId = (id: string) => `\0${id}`
 
 /**
  * Adds `Astro.locals.flash`: messages queued in one request and shown on the next,
- * typically the page a form submission redirects to.
+ * typically the page a form submission redirects to. Optionally also redirects after form
+ * actions, refills forms after validation errors, and checks CSRF tokens.
  *
  * @example
  * ```ts
@@ -43,15 +45,27 @@ const flash = <Type extends string = DefaultFlashType>(
           vite: {
             plugins: [
               {
-                name: 'astro-flash:config',
+                name: 'astro-flash:virtual-modules',
                 resolveId: (id: string) =>
-                  id === runtimeConfigModuleId ? resolvedRuntimeConfigModuleId : undefined,
-                load: (id: string) => {
-                  if (id !== resolvedRuntimeConfigModuleId) return undefined
-                  if (!runtimeConfig.current) {
-                    throw new Error('astro-flash: config was loaded before astro:config:done.')
+                  id === runtimeConfigModuleId || id === actionsModuleId
+                    ? resolvedId(id)
+                    : undefined,
+                async load(id: string) {
+                  if (id === resolvedId(runtimeConfigModuleId)) {
+                    if (!runtimeConfig.current) {
+                      throw new Error('astro-flash: config was loaded before astro:config:done.')
+                    }
+                    return `export default ${JSON.stringify({ ...runtimeConfig.current, dev: command === 'dev' })}`
                   }
-                  return `export default ${JSON.stringify({ ...runtimeConfig.current, dev: command === 'dev' })}`
+                  if (id === resolvedId(actionsModuleId)) {
+                    // Only import astro:actions where Astro provides it. Astro 4 has no
+                    // getActionContext export, so reading it from the namespace gives undefined.
+                    const available = resolved.actions && (await this.resolve('astro:actions'))
+                    return available
+                      ? "import * as actions from 'astro:actions'\nexport const getActionContext = actions.getActionContext"
+                      : 'export const getActionContext = undefined'
+                  }
+                  return undefined
                 },
               },
             ],
@@ -66,15 +80,20 @@ const flash = <Type extends string = DefaultFlashType>(
           )
         }
         runtimeConfig.current = {
+          ...resolved,
           storage: resolved.storage === 'cookie' || !sessionConfigured ? 'cookie' : 'session',
           fallbackToCookie: resolved.storage === 'auto',
           types: [...resolved.types],
-          secret: resolved.secret,
         }
         const typeUnion = resolved.types.map((type) => JSON.stringify(type)).join(' | ')
+        const locals = [
+          `flash: import('astro-flash').Flash<${typeUnion}>`,
+          ...(resolved.oldInput ? ["old: import('astro-flash').OldInput"] : []),
+          ...(resolved.csrf ? ['csrfToken: string'] : []),
+        ]
         injectTypes({
           filename: 'types.d.ts',
-          content: `declare namespace App {\n  interface Locals {\n    flash: import('astro-flash').Flash<${typeUnion}>\n  }\n}\n`,
+          content: `declare namespace App {\n  interface Locals {\n${locals.map((line) => `    ${line}\n`).join('')}  }\n}\n`,
         })
       },
     },

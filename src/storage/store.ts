@@ -1,8 +1,8 @@
-import type { FlashMessage } from '../message'
+import type { FlashState } from '../state'
 
-/** Where flash messages live between requests. */
+/** Where astro-flash keeps its state between requests. */
 export type FlashStore = {
-  load: () => Promise<FlashMessage[]>
-  /** Writes the messages, or clears the store when the list is empty. */
-  save: (messages: FlashMessage[]) => Promise<void>
+  load: () => Promise<FlashState>
+  /** Writes the state, or clears the store when the state is empty. */
+  save: (state: FlashState) => Promise<void>
 }

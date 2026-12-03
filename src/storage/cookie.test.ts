@@ -1,11 +1,14 @@
 import type { AstroCookieSetOptions } from 'astro'
 import { describe, expect, it } from 'vitest'
-import type { FlashMessage } from '../message'
-import { createCookieStore, flashCookieName } from './cookie'
+import type { FlashState } from '../state'
+import { CookieTooLargeError, createCookieStore, flashCookieName } from './cookie'
 import { createSigner } from './signer'
 
 const signer = createSigner('test-secret')
-const messages: FlashMessage[] = [{ id: '1', type: 'success', text: 'Saved' }]
+const state: FlashState = {
+  messages: [{ id: '1', type: 'success', text: 'Saved' }],
+  csrfToken: 'token',
+}
 
 // AstroCookies is not exported, so this stands in for the request's cookies and records writes.
 const fakeCookies = (requestValue?: string) => {
@@ -26,18 +29,18 @@ const fakeCookies = (requestValue?: string) => {
 describe('createCookieStore', () => {
   it('reads back what an earlier response saved', async () => {
     const first = fakeCookies()
-    await createCookieStore({ cookies: first.cookies, signer, secure: true }).save(messages)
+    await createCookieStore({ cookies: first.cookies, signer, secure: true }).save(state)
 
     const next = fakeCookies(first.writes[0]?.value)
 
     expect(await createCookieStore({ cookies: next.cookies, signer, secure: true }).load()).toEqual(
-      messages,
+      state,
     )
   })
 
   it('writes an HttpOnly, SameSite=Lax cookie for the whole site without re-encoding it', async () => {
     const { cookies, writes } = fakeCookies()
-    await createCookieStore({ cookies, signer, secure: false }).save(messages)
+    await createCookieStore({ cookies, signer, secure: false }).save(state)
 
     expect(writes[0]?.options).toMatchObject({
       path: '/',
@@ -51,28 +54,32 @@ describe('createCookieStore', () => {
   it('reads a tampered cookie as empty', async () => {
     const { cookies } = fakeCookies('eyJhIjoxfQ.bad')
 
-    expect(await createCookieStore({ cookies, signer, secure: true }).load()).toEqual([])
+    expect(await createCookieStore({ cookies, signer, secure: true }).load()).toEqual({
+      messages: [],
+    })
   })
 
   it('reads a missing cookie as empty', async () => {
     const { cookies } = fakeCookies()
 
-    expect(await createCookieStore({ cookies, signer, secure: true }).load()).toEqual([])
+    expect(await createCookieStore({ cookies, signer, secure: true }).load()).toEqual({
+      messages: [],
+    })
   })
 
-  it('deletes the cookie when no messages remain', async () => {
+  it('deletes the cookie when the state is empty', async () => {
     const { cookies, writes } = fakeCookies('old')
-    await createCookieStore({ cookies, signer, secure: true }).save([])
+    await createCookieStore({ cookies, signer, secure: true }).save({ messages: [] })
 
     expect(writes).toEqual([{ value: undefined }])
   })
 
   it('refuses to write a cookie over the size browsers accept', async () => {
     const { cookies, writes } = fakeCookies()
-    const large: FlashMessage[] = [{ id: '1', type: 'info', text: 'x'.repeat(3000) }]
+    const large: FlashState = { messages: [{ id: '1', type: 'info', text: 'x'.repeat(3000) }] }
 
     await expect(createCookieStore({ cookies, signer, secure: true }).save(large)).rejects.toThrow(
-      /cookie limit/,
+      CookieTooLargeError,
     )
     expect(writes).toEqual([])
   })

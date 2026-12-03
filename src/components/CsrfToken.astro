@@ -1,0 +1,13 @@
+---
+/**
+ * Renders the CSRF token as `<input type="hidden" name="_csrf">`. Place it inside every form
+ * that posts to the site when the `csrf` option is on.
+ *
+ * @example
+ * <form method="POST">
+ *   <CsrfToken />
+ * </form>
+ */
+---
+
+<input type="hidden" name="_csrf" value={Astro.locals.csrfToken} />
