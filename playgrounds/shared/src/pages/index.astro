@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro'
+---
+
+<Layout title="Home">
+  <form method="post" action="/submit">
+    <input name="text" value="Saved" />
+    <button>Submit</button>
+  </form>
+  <a href="/now">now()</a>
+  <a href="/static">Prerendered page</a>
+</Layout>

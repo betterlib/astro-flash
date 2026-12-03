@@ -34,3 +34,23 @@ jobs:
         env:
           PACKAGE_MANAGER: ${{ steps.install.outputs.manager }}
         run: '"$PACKAGE_MANAGER" run test:template'
+
+  playground:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        astro: [4, 5, 6, 7]
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: install
+        uses: ./.github/actions/install
+        with:
+          node-version: ${{ matrix.node-version }}
+      - env:
+          PACKAGE_MANAGER: ${{ steps.install.outputs.manager }}
+        run: '"$PACKAGE_MANAGER" run build'
+      - run: bash playgrounds/check.sh ${{ matrix.astro }}

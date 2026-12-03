@@ -1,0 +1,18 @@
+---
+import { FlashMessages } from 'astro-flash/components'
+
+const { title } = Astro.props
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <FlashMessages>
+      {(message) => <p class={`flash flash-${message.type}`}>{message.text}</p>}
+    </FlashMessages>
+    <slot />
+  </body>
+</html>

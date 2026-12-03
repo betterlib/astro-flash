@@ -1,0 +1,5 @@
+# Copied from shared/ by sync.mjs
+astro-*/src/
+astro-*/astro.config.mjs
+astro-*/tsconfig.json
+astro-*/.astro/
