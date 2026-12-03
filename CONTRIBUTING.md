@@ -38,7 +38,7 @@ npm run ci && npm run typecheck && npm run test && npm run build
 
 ## Playgrounds
 
-`playgrounds/astro-4` to `playgrounds/astro-7` are Astro projects that install the built package, one per supported Astro major. Their pages and config live in `playgrounds/shared`, and `node playgrounds/sync.mjs` copies them into each project. Edit `shared`, not the copies.
+`playgrounds/astro-4` to `playgrounds/astro-7` are Astro projects that install the built package, one per supported Astro major, plus `playgrounds/astro-5.6` for Astro 5.0 to 5.6, where sessions are still experimental. Their pages and config live in `playgrounds/shared`, and `node playgrounds/sync.mjs` copies them into each project. Edit `shared`, not the copies.
 
 To build one playground with each storage mode and run the end-to-end checks in `playgrounds/smoke.mjs`, as CI does:
 

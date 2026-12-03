@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds one playground with each storage mode and runs the smoke test against it.
-# Usage: bash playgrounds/check.sh <4|5|6|7>   (after the package itself is built)
+# Usage: bash playgrounds/check.sh <4|5.6|5|6|7>   (after the package itself is built)
 set -euo pipefail
 
 version="$1"
@@ -17,7 +17,8 @@ check() {
   node playgrounds/smoke.mjs "$dir" "$expected"
 }
 
-if [ "$version" = 4 ]; then
+# Astro 4 has no sessions, and 5.0 to 5.6 only behind experimental.session, which is off.
+if [ "$version" = 4 ] || [ "$version" = 5.6 ]; then
   check auto cookie
 else
   check auto session
