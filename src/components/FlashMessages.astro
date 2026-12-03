@@ -1,0 +1,22 @@
+---
+/**
+ * Renders this request's flash messages and marks them as read. Unstyled: pass a function
+ * as the child to render each message. Without one, each message renders as a `<p>`.
+ *
+ * @example
+ * <FlashMessages>
+ *   {(message) => <p class={`flash flash-${message.type}`}>{message.text}</p>}
+ * </FlashMessages>
+ */
+const messages = await Astro.locals.flash.consume()
+const hasRenderFunction = Astro.slots.has('default')
+const rendered = hasRenderFunction
+  ? await Promise.all(messages.map((message) => Astro.slots.render('default', [message])))
+  : []
+---
+
+{
+  hasRenderFunction
+    ? rendered.map((html) => <Fragment set:html={html} />)
+    : messages.map((message) => <p data-flash-type={message.type}>{message.text}</p>)
+}

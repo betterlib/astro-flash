@@ -1,38 +1,45 @@
 {
-  "name": "npm-biome-ts",
+  "name": "astro-flash",
   "version": "0.0.0",
-  "private": true,
-  "description": "<package-description>",
-  "keywords": [],
-  "homepage": "<package-git>#readme",
+  "description": "Flash messages for Astro that survive one redirect, with Actions integration",
+  "keywords": [
+    "astro-integration",
+    "withastro",
+    "astro",
+    "flash",
+    "flash-messages",
+    "csrf"
+  ],
+  "homepage": "https://github.com/betterlib/astro-flash#readme",
   "bugs": {
-    "url": "<package-git>/issues"
+    "url": "https://github.com/betterlib/astro-flash/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+<package-git>.git"
+    "url": "git+https://github.com/betterlib/astro-flash.git"
   },
-  "license": "<package-license>",
-  "author": "<package-author>",
+  "license": "MIT",
+  "author": "betterlib",
   "type": "module",
-  "main": "dist/index.cjs",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.mts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": {
-        "import": "./dist/index.d.mts",
-        "require": "./dist/index.d.cts"
-      },
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
-    }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./middleware": {
+      "types": "./dist/middleware.d.ts",
+      "default": "./dist/middleware.js"
+    },
+    "./components": "./src/components/index.ts",
+    "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "src/components"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "setup": "node scripts/setup.js",
@@ -51,10 +58,14 @@
     "test:template": "node --test scripts/setup.test.js scripts/release/next-version.test.js",
     "release:version": "node scripts/release/next-version.js"
   },
+  "peerDependencies": {
+    "astro": "^4.15.0 || ^5.0.0 || ^6.0.0 || ^7.0.0"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@types/node": "^22.20.5",
     "@vitest/coverage-v8": "^5.1.0",
+    "astro": "^7.4.14",
     "semver": "^7.8.6",
     "tsdown": "^0.23.7",
     "typescript": "^6.0.3",
