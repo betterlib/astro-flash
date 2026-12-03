@@ -152,6 +152,8 @@ import { CsrfToken } from 'astro-flash/components'
 
 Every visitor gets a random token, kept in the same storage as messages. `POST`, `PUT`, `PATCH` and `DELETE` requests with a form, `text/plain` or missing content type must send it in the `_csrf` field or the `X-CSRF-Token` header, or they get a `403`. JSON requests are not checked, because browsers do not send them cross-site without a CORS preflight. `Astro.locals.csrfToken` holds the token for client code. `exclude` lists paths that skip the check; a path ending in `*` matches a prefix.
 
+Calling an action from client code with a `FormData` argument posts a multipart form to `/_actions/<name>`, so it needs the token too. The Actions client cannot add headers, so either add a `_csrf` entry to the `FormData` from `Astro.locals.csrfToken`, or exclude `/_actions/*` and rely on `security.checkOrigin` there.
+
 ## Options
 
 ```js
@@ -200,7 +202,33 @@ These responses leave messages in place:
 
 - Prerendered pages have no request to read state from. `flash` returns no messages there, `<CsrfToken />` renders an empty token, and `astro dev` logs a warning when a prerendered page reads either.
 - Two requests that change state at the same moment, for example from two tabs, can overwrite each other's changes.
-- With Astro 7's advanced routing (`src/fetch.ts`), the integration runs only if your handler calls `middleware()`.
+- With Astro 7's advanced routing (`src/fetch.ts`), see [below](#advanced-routing-in-astro-7).
+
+### Advanced routing in Astro 7
+
+A custom `src/fetch.ts` handler decides which parts of Astro run. astro-flash needs three things from it: call `middleware()`, call `actions()` inside it so astro-flash sees form actions first, and copy `Astro.cookies` onto the response, which Astro 7.4 does not do for custom handlers. This handler works:
+
+```ts
+// src/fetch.ts
+import { actions, FetchState, middleware, notFound, pages, redirects, sessions } from 'astro/fetch'
+
+export default {
+  async fetch(request: Request) {
+    const state = new FetchState(request)
+    await sessions(state)
+    try {
+      const response =
+        (await redirects(state)) ??
+        (await notFound(state)) ??
+        (await middleware(state, async () => (await actions(state)) ?? pages(state)))
+      for (const cookie of state.cookies.headers()) response.headers.append('set-cookie', cookie)
+      return response
+    } finally {
+      await state.finalizeAll()
+    }
+  },
+}
+```
 
 ## Requirements
 
