@@ -1,6 +1,6 @@
 {
   "name": "astro-flash",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Flash messages for Astro that survive one redirect, with Actions integration",
   "keywords": [
     "astro-integration",
